@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Jarvis Camera Test</title>
+
+<style>
+body{
+background:#0b0b0b;
+color:#00ff9c;
+font-family:monospace;
+text-align:center;
+}
+
+#container{
+position:relative;
+display:inline-block;
+}
+
+video{
+width:500px;
+border:1px solid #00ff9c;
+}
+
+canvas{
+position:absolute;
+top:0;
+left:0;
+}
+
+button{
+margin:10px;
+padding:10px 15px;
+background:black;
+color:#00ff9c;
+border:1px solid #00ff9c;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Jarvis Camera Test</h2>
+
+<button onclick="startCamera('user')">Câmera Frontal</button>
+<button onclick="startCamera('environment')">Câmera Traseira</button>
+
+<div id="container">
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+</div>
+
+<script>
+
+const video = document.getElementById("video")
+const canvas = document.getElementById("canvas")
+const ctx = canvas.getContext("2d")
+
+let stream
+
+async function startCamera(type){
+
+if(stream){
+stream.getTracks().forEach(track => track.stop())
+}
+
+stream = await navigator.mediaDevices.getUserMedia({
+video:{facingMode:type}
+})
+
+video.srcObject = stream
+
+video.onloadedmetadata = () =>{
+canvas.width = video.videoWidth
+canvas.height = video.videoHeight
+detectFaces()
+}
+
+}
+
+async function detectFaces(){
+
+if(!("FaceDetector" in window)){
+alert("Face detection não suportado neste navegador")
+return
+}
+
+const detector = new FaceDetector()
+
+async function frame(){
+
+const faces = await detector.detect(video)
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+faces.forEach(face =>{
+
+ctx.strokeStyle = "#00ff9c"
+ctx.lineWidth = 3
+
+ctx.strokeRect(
+face.boundingBox.x,
+face.boundingBox.y,
+face.boundingBox.width,
+face.boundingBox.height
+)
+
+})
+
+requestAnimationFrame(frame)
+
+}
+
+frame()
+
+}
+
+</script>
+
+</body>
+</html>
